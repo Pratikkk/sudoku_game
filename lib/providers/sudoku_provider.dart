@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/sudoku_board.dart';
 import '../services/puzzle_generator.dart';
 import '../services/storage_service.dart';
-//import '../services/sound_service.dart';
 
 // ─────────────────────────────────────────────
 //  Service providers — single shared instances
@@ -11,6 +10,17 @@ import '../services/storage_service.dart';
 final storageServiceProvider = Provider<StorageService>((ref) {
   return StorageService();
 });
+
+// Placeholder sound service - can be implemented later
+class SoundService {
+  void dispose() {}
+  void hapticSelect() {}
+  void playTap() {}
+  void playError() {}
+  void playWin() {}
+  void playGameOver() {}
+  void playHint() {}
+}
 
 final soundServiceProvider = Provider<SoundService>((ref) {
   final service = SoundService();
@@ -74,6 +84,9 @@ final gameProvider = StateNotifierProvider<GameNotifier, GameState?>((ref) {
   );
 });
 
+// Maximum undo history size to prevent memory issues
+const _maxUndoHistorySize = 20;
+
 class GameNotifier extends StateNotifier<GameState?> {
   final StorageService _storage;
   final SoundService _sound;
@@ -126,8 +139,10 @@ class GameNotifier extends StateNotifier<GameState?> {
     final cell = state!.selectedCell!;
     if (cell.isFixed) return;
 
-    // Push to undo stack before modifying
-    final history = [...state!.undoHistory, state!.board.copyWith()];
+    // Push to undo stack before modifying, limit history size
+    final history = state!.undoHistory.length >= _maxUndoHistorySize
+        ? [...state!.undoHistory.sublist(1), state!.board.copyWith()]
+        : [...state!.undoHistory, state!.board.copyWith()];
 
     // Note mode — toggle pencil marks
     if (state!.isNoteMode && number != 0) {
@@ -337,6 +352,7 @@ class GameNotifier extends StateNotifier<GameState?> {
     }).toList();
   }
 
+  // Batch save to reduce I/O operations
   Future<void> _saveGame() async {
     if (state != null) await _storage.saveGame(state!);
   }

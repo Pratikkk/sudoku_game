@@ -7,7 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/sudoku_grid.dart';
 import '../widgets/number_pad.dart';
 import '../widgets/game_controls.dart';
-// import '../widgets/confetti_overlay.dart';
+import '../widgets/confetti_overlay.dart';
 
 class GameScreen extends ConsumerStatefulWidget {
   const GameScreen({super.key});

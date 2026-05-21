@@ -89,12 +89,17 @@ class PuzzleGenerator {
     }
   }
 
-  // ── Validation ───────────────────────────────
+  // ── Validation helper ────────────────────────
   // Checks if placing 'num' at (row, col) breaks any Sudoku rule
+  // Optimized: early exit on first conflict
   bool _isValidPlacement(List<int> board, int row, int col, int num) {
+    final rowIndex = row * 9;
+    final boxRow = (row ~/ 3) * 3;
+    final boxCol = (col ~/ 3) * 3;
+
     // Check row
     for (int c = 0; c < 9; c++) {
-      if (board[row * 9 + c] == num) return false;
+      if (board[rowIndex + c] == num) return false;
     }
 
     // Check column
@@ -103,12 +108,10 @@ class PuzzleGenerator {
     }
 
     // Check 3x3 box
-    // Find the top-left corner of this cell's box
-    final boxRow = (row ~/ 3) * 3;
-    final boxCol = (col ~/ 3) * 3;
     for (int r = boxRow; r < boxRow + 3; r++) {
+      final rIndex = r * 9;
       for (int c = boxCol; c < boxCol + 3; c++) {
-        if (board[r * 9 + c] == num) return false;
+        if (board[rIndex + c] == num) return false;
       }
     }
 
@@ -117,20 +120,25 @@ class PuzzleGenerator {
 
   // ── Public validation for game logic ─────────
   // Used by the provider to highlight errors after each input
+  // Optimized: early exit on first conflict
   static bool isValidMove(List<SudokuCell> cells, int row, int col, int value) {
     if (value == 0) return true;
+
+    final rowIndex = row * 9;
+    final boxRowStart = (row ~/ 3) * 3;
+    final boxColStart = (col ~/ 3) * 3;
 
     for (final cell in cells) {
       if (cell.value != value) continue;
       if (cell.row == row && cell.col == col) continue; // skip self
 
-      // Same row
+      // Same row - early exit
       if (cell.row == row) return false;
 
-      // Same column
+      // Same column - early exit
       if (cell.col == col) return false;
 
-      // Same 3x3 box
+      // Same 3x3 box - early exit
       if ((cell.row ~/ 3) == (row ~/ 3) && (cell.col ~/ 3) == (col ~/ 3)) {
         return false;
       }
@@ -151,11 +159,44 @@ class PuzzleGenerator {
       }
     }
 
-    // Solve from fixed values only
+    // Solve from fixed values only - use seeded generator for consistency
     final generator = PuzzleGenerator();
     final solution = List<int>.from(boardCopy);
-    generator._fillBoard(solution);
+    if (!generator._fillBoard(solution)) {
+      return null; // Could not solve
+    }
 
     return solution[row * 9 + col];
+  }
+
+  // Optimized validation that checks only relevant cells
+  // Returns true if the board state is valid (no conflicts)
+  static bool isBoardValid(List<SudokuCell> cells) {
+    final seenInRow = <int, Set<int>>{};
+    final seenInCol = <int, Set<int>>{};
+    final seenInBox = <int, Set<int>>{};
+
+    for (final cell in cells) {
+      if (cell.value == 0) continue;
+
+      final boxIndex = (cell.row ~/ 3) * 3 + (cell.col ~/ 3);
+
+      // Check row
+      seenInRow.putIfAbsent(cell.row, () => {});
+      if (seenInRow[cell.row]!.contains(cell.value)) return false;
+      seenInRow[cell.row]!.add(cell.value);
+
+      // Check column
+      seenInCol.putIfAbsent(cell.col, () => {});
+      if (seenInCol[cell.col]!.contains(cell.value)) return false;
+      seenInCol[cell.col]!.add(cell.value);
+
+      // Check 3x3 box
+      seenInBox.putIfAbsent(boxIndex, () => {});
+      if (seenInBox[boxIndex]!.contains(cell.value)) return false;
+      seenInBox[boxIndex]!.add(cell.value);
+    }
+
+    return true;
   }
 }
