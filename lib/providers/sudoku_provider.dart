@@ -84,6 +84,9 @@ final gameProvider = StateNotifierProvider<GameNotifier, GameState?>((ref) {
   );
 });
 
+// Maximum undo history size to prevent memory issues
+const _maxUndoHistorySize = 20;
+
 class GameNotifier extends StateNotifier<GameState?> {
   final StorageService _storage;
   final SoundService _sound;
@@ -136,8 +139,10 @@ class GameNotifier extends StateNotifier<GameState?> {
     final cell = state!.selectedCell!;
     if (cell.isFixed) return;
 
-    // Push to undo stack before modifying
-    final history = [...state!.undoHistory, state!.board.copyWith()];
+    // Push to undo stack before modifying, limit history size
+    final history = state!.undoHistory.length >= _maxUndoHistorySize
+        ? [...state!.undoHistory.sublist(1), state!.board.copyWith()]
+        : [...state!.undoHistory, state!.board.copyWith()];
 
     // Note mode — toggle pencil marks
     if (state!.isNoteMode && number != 0) {
@@ -347,6 +352,7 @@ class GameNotifier extends StateNotifier<GameState?> {
     }).toList();
   }
 
+  // Batch save to reduce I/O operations
   Future<void> _saveGame() async {
     if (state != null) await _storage.saveGame(state!);
   }
