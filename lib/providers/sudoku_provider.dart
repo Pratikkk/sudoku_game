@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/sudoku_board.dart';
 import '../services/puzzle_generator.dart';
 import '../services/storage_service.dart';
-//import '../services/sound_service.dart';
 
 // ─────────────────────────────────────────────
 //  Service providers — single shared instances
@@ -11,6 +10,17 @@ import '../services/storage_service.dart';
 final storageServiceProvider = Provider<StorageService>((ref) {
   return StorageService();
 });
+
+// Placeholder sound service - can be implemented later
+class SoundService {
+  void dispose() {}
+  void hapticSelect() {}
+  void playTap() {}
+  void playError() {}
+  void playWin() {}
+  void playGameOver() {}
+  void playHint() {}
+}
 
 final soundServiceProvider = Provider<SoundService>((ref) {
   final service = SoundService();
